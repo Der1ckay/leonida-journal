@@ -1,33 +1,24 @@
-# My Leonida Journal
+# My Leonida Journal (web / PWA)
 
 ## Put it online (GitHub Pages)
-1. On github.com create a repository, for example `leonida-journal` (Public, unless your plan allows Pages on private ones).
-2. **Add file > Upload files**: drag in everything inside this folder, including the `vendor` and `icons` folders. `index.html` must be at the top level. Commit.
-3. **Settings > Pages > Deploy from a branch**, choose `main` and `/ (root)`, then Save.
-4. After a few minutes open `https://YOUR-NAME.github.io/leonida-journal/`.
+1. github.com > your repository > **Add file > Upload files**. Drag in EVERYTHING from this folder (`index.html`, `sw.js`, `manifest.webmanifest`, `README.md`, `LICENSES.txt`, and the `vendor` and `icons` folders). Commit.
+2. **Settings > Pages > Deploy from a branch > main / (root)**.
+3. Open `https://YOUR-NAME.github.io/REPO/`. Keep the same address forever (a new address starts empty).
 
-Your pins are not part of these files. They stay on your device.
+## Update on the phone
+After uploading, fully close the app (swipe it away) and open it online. Do it twice if the change is not visible. Your data is not touched.
 
 ## Install on Android
-Open that address in Chrome, wait for the map, then tap **⋮ > Add to Home screen > Install** (or **Install app**). Open it once from the new icon while online.
+Open the address in Chrome, wait for the map, then ⋮ > **Install app**.
 
-## Move your current pins
-In your old version: **Settings > Export backup**. In the installed app: **☰ > Settings > Import backup**, then **Replace** and confirm.
+## Backup and restore
+**☰ > Settings > Export backup** creates `My_Leonida_Journal_Backup_DATE.json` (all pins, photos, profile, settings) in Downloads. **Import backup** previews it, then Merge or Replace. Export regularly: browser data is lost if site data is cleared or the phone is lost.
 
-## Back up
-**☰ > Settings > Export backup** creates `leonida-journal-backup.json`. It is normally saved in Downloads; move it anywhere with the Files app. Copy it to your PC by USB or cloud drive; it opens in any text editor (don't edit it). Android may name later copies `(1)`, `(2)`: use the newest (see `exportedAt` near the top).
+## Windows
+Use `Leonida-Journal-Windows.zip` (double-click Start-My-Leonida-Journal.bat), or open the hosted address in Chrome or Edge and install it.
 
-## Restore
-**Settings > Import backup**, pick the file, check the summary. **Merge** adds only pins you don't have. **Replace** makes pins and settings match the file (and the profile, if the file has one).
+## Android APK
+Use `Leonida-Journal-Android-Capacitor-project.zip` and its README-ANDROID.md (needs Android Studio; not built here).
 
-## Updating the app later
-Upload the changed files **and** raise the version in `sw.js` (`v1` to `v2`). Fully close the app and reopen it (sometimes twice). Keep the same address: a different one starts with an empty journal.
-
-## Photos
-If the app feels slow, use **Settings > Shrink saved photos** (export a backup first). New photos are already saved smaller.
-
-## Limits
-- The map needs internet. A local `.pmtiles` file works offline but must be chosen again after each launch.
-- Clearing Chrome's site data, or losing the phone, deletes the journal. Export often.
-- No automatic sync between devices and no automatic file backup.
-- Hundreds of photos make saving and exporting slower.
+## Map
+Needs internet the first time; areas you looked at are cached. Settings > "Open a local map file" can store a .pmtiles file inside the app for offline use. See leonida-journal-documentation.md.
