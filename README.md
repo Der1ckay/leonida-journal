@@ -23,6 +23,9 @@ In your old version: **Settings > Export backup**. In the installed app: **☰ >
 ## Updating the app later
 Upload the changed files **and** raise the version in `sw.js` (`v1` to `v2`). Fully close the app and reopen it (sometimes twice). Keep the same address: a different one starts with an empty journal.
 
+## Photos
+If the app feels slow, use **Settings > Shrink saved photos** (export a backup first). New photos are already saved smaller.
+
 ## Limits
 - The map needs internet. A local `.pmtiles` file works offline but must be chosen again after each launch.
 - Clearing Chrome's site data, or losing the phone, deletes the journal. Export often.

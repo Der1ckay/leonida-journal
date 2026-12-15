@@ -24,7 +24,7 @@ summary{cursor:pointer;padding:8px 6px;color:var(--mute);font-weight:600}
 .item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px}.fade{animation:fade .25s}
 .empty{padding:14px;color:var(--mute)}
 .stack{display:flex;flex-direction:column;gap:6px;max-height:42vh;overflow:auto}
-.pin svg{display:block;filter:drop-shadow(0 2px 2px #0008);transition:transform .2s,filter .2s,opacity .2s}
+.pin svg{display:block;transition:transform .2s,filter .2s,opacity .2s}
 .pin.sel svg{transform:scale(1.4);filter:drop-shadow(0 0 7px var(--hot))}.pin.new svg{animation:pop .6s}.pin.gone svg{opacity:0;transform:scale(.3)}
 @keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.6);filter:drop-shadow(0 0 10px var(--hot))}}@keyframes fade{from{opacity:0;transform:translateY(-4px)}}
 .cl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#1d2228ee;border:2px solid #36b6a4;color:#e8eaed;font-weight:700}
@@ -56,15 +56,23 @@ dialog input[type=file]{max-width:100%}.actions{flex-wrap:wrap}
 @font-face{font-family:'Bricolage Grotesque';src:url(vendor/font-400.woff2) format('woff2');font-weight:400;font-display:swap}@font-face{font-family:'Bricolage Grotesque';src:url(vendor/font-600.woff2) format('woff2');font-weight:600 700;font-display:swap}
 body{overscroll-behavior:none}aside{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)}.leaflet-top{top:env(safe-area-inset-top)}.leaflet-right{right:env(safe-area-inset-right)}.leaflet-bottom{bottom:env(safe-area-inset-bottom)}
 #toasts{bottom:calc(24px + env(safe-area-inset-bottom));width:max-content;max-width:92vw}#toasts div{white-space:normal}
+.ph{display:inline-flex;flex-direction:column;align-items:center;margin:0 6px 6px 0;position:relative}.ph img{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--card)}.ph .bare{padding:2px 6px;min-height:28px}.ph small{position:absolute;top:2px;left:2px;background:var(--hot);color:#08201d;border-radius:4px;padding:0 4px;font-size:10px}
+#viewer{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:#fff}#viewer[open]{display:grid;grid-template-rows:auto 1fr auto}
+#vimg{width:100%;height:100%;min-height:0;object-fit:contain}#vtop,#vbar{display:flex;gap:8px;align-items:center;padding:10px;padding-top:calc(10px + env(safe-area-inset-top));background:#000a}#vbar{padding-bottom:calc(10px + env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap}#vtop small{margin-left:auto;color:#ccc}.hide #vtop,.hide #vbar{visibility:hidden}#viewer button{color:#fff}
+#gal{position:fixed;inset:0;z-index:1150;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.gtop{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;font-size:17px}
+.gtools{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px}.gtools input{flex:1;min-width:140px}#ggrid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;padding:10px;align-content:start}@media(min-width:700px){#ggrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+#ggrid figure{margin:0}#ggrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--card);cursor:pointer;display:block}#ggrid figcaption{font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:2px}#gempty{padding:20px;color:var(--mute)}
 </style></head><body>
 <aside>
 <header><h1>My Leonida Journal</h1><button id="profile" title="Edit profile"><img id="face" alt="Profile picture"><span id="pname"></span></button><div class="search"><input id="search" placeholder="Search places and notes" aria-label="Search"><button id="clearq" aria-label="Clear search" hidden>✕</button></div>
+<button id="galbtn" style="width:100%;margin-top:8px">Photo Gallery</button>
 <div class="meta"><b id="count"></b><button id="all" class="bare">Show all</button><button id="none" class="bare">Hide all</button></div></header>
 <div id="list"></div>
 <footer><details><summary>Settings</summary><div class="stack">
 <button id="theme"></button>
 <label>Pin size <input id="size" type="range" min="20" max="48"></label>
-<button id="export">Export backup</button><button id="import">Import backup</button><button id="clear">Remove all pins</button>
+<button id="export">Export backup</button><button id="import">Import backup</button>
+<details id="healthd"><summary>Data &amp; storage</summary><pre id="health" style="white-space:pre-wrap;font:12px/1.5 inherit"></pre></details>
 <label>Open a local map file<input id="tiles" type="file" accept=".pmtiles" style="width:100%"></label>
 <input id="backup" type="file" accept=".json" hidden></div></details><small id="status" role="status"></small></footer>
 </aside>
@@ -78,11 +86,11 @@ body{overscroll-behavior:none}aside{padding:env(safe-area-inset-top) 0 env(safe-
 <input id="kind" placeholder="Trailer or vehicle type, if known" aria-label="Type">
 <textarea id="desc" rows="3" placeholder="Description and personal notes" aria-label="Notes"></textarea>
 <label><input id="fav" type="checkbox"> ★ Favorite</label>
-<label>Photo <input id="photo" type="file" accept="image/*"></label>
-<button id="nophoto" class="bare">Remove photo</button>
+<div id="strip"></div><label class="bare" style="cursor:pointer;display:inline-block">+ Add photos<input id="photo" type="file" accept="image/*" multiple hidden></label>
 <div class="actions"><button id="del" class="bare">Delete</button><button id="dup" class="bare">Duplicate</button><button id="cancel" class="bare">Cancel</button><button id="save">Save pin</button></div>
 </dialog>
-<dialog id="viewer"><img id="large" alt="Pin photo"></dialog>
+<dialog id="viewer"><div id="vtop"><b id="vtitle"></b><small id="vpos"></small><button id="vx" class="bare">✕</button></div><img id="vimg" alt=""><div id="vbar"><button id="vprev" aria-label="Previous">‹</button><button id="vmap">Open on map</button><button id="vedit">Edit pin</button><button id="vdel">Delete photo</button><button id="vnext" aria-label="Next">›</button></div></dialog>
+<div id="gal" hidden><div class="gtop"><b>Photo Gallery</b><button id="gx" class="bare">✕</button></div><div class="gtools"><input id="gq" placeholder="Search by pin title"><select id="gc"><option value="">All categories</option></select><select id="gs"><option value="n">Newest</option><option value="o">Oldest</option><option value="a">Title A-Z</option></select><label><input id="gf" type="checkbox"> Favorites</label></div><div id="ggrid"></div><p id="gempty" hidden></p></div>
 <script>
 const CATS = {"date": ["Date spot", "#ff6f91", "M12,21.35L10.55,20.03C5.4,15.36 2,12.27 2,8.5C2,5.41 4.42,3 7.5,3C9.24,3 10.91,3.81 12,5.08C13.09,3.81 14.76,3 16.5,3C19.58,3 22,5.41 22,8.5C22,12.27 18.6,15.36 13.45,20.03L12,21.35Z", "Social life"], "community": ["Community", "#b39ddb", "M12,5.5A3.5,3.5 0 0,1 15.5,9A3.5,3.5 0 0,1 12,12.5A3.5,3.5 0 0,1 8.5,9A3.5,3.5 0 0,1 12,5.5M5,8C5.56,8 6.08,8.15 6.53,8.42C6.38,9.85 6.8,11.27 7.66,12.38C7.16,13.34 6.16,14 5,14A3,3 0 0,1 2,11A3,3 0 0,1 5,8M19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14C17.84,14 16.84,13.34 16.34,12.38C17.2,11.27 17.62,9.85 17.47,8.42C17.92,8.15 18.44,8 19,8M5.5,18.25C5.5,16.18 8.41,14.5 12,14.5C15.59,14.5 18.5,16.18 18.5,18.25V20H5.5V18.25M0,20V18.5C0,17.11 1.89,15.94 4.45,15.6C3.86,16.28 3.5,17.22 3.5,18.25V20H0M24,20H20.5V18.25C20.5,17.22 20.14,16.28 19.55,15.6C22.11,15.94 24,17.11 24,18.5V20Z", "Social life"], "event": ["Event venue", "#ffca58", "M14.53 1.45L13.45 2.53L15.05 4.13C15.27 4.38 15.38 4.67 15.38 5S15.27 5.64 15.05 5.86L11.5 9.47L12.5 10.55L16.13 6.94C16.66 6.35 16.92 5.7 16.92 5C16.92 4.3 16.66 3.64 16.13 3.05L14.53 1.45M10.55 3.47L9.47 4.55L10.08 5.11C10.3 5.33 10.41 5.63 10.41 6S10.3 6.67 10.08 6.89L9.47 7.45L10.55 8.53L11.11 7.92C11.64 7.33 11.91 6.69 11.91 6C11.91 5.28 11.64 4.63 11.11 4.03L10.55 3.47M21 5.06C20.31 5.06 19.67 5.33 19.08 5.86L13.45 11.5L14.53 12.5L20.11 6.94C20.36 6.69 20.66 6.56 21 6.56S21.64 6.69 21.89 6.94L22.5 7.55L23.53 6.47L22.97 5.86C22.38 5.33 21.72 5.06 21 5.06M7 8L2 22L16 17L7 8M19 11.06C18.3 11.06 17.66 11.33 17.06 11.86L15.47 13.45L16.55 14.53L18.14 12.94C18.39 12.69 18.67 12.56 19 12.56C19.33 12.56 19.63 12.69 19.88 12.94L21.5 14.53L22.55 13.5L20.95 11.86C20.36 11.33 19.7 11.06 19 11.06Z", "Social life"], "dining": ["Dining & Nightlife", "#ff9f5a", "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z", "Dining & nightlife"], "recreation": ["Recreation", "#5ecbe0", "M2,15C3.67,14.25 5.33,13.5 7,13.17V5A3,3 0 0,1 10,2C11.31,2 12.42,2.83 12.83,4H10A1,1 0 0,0 9,5V6H14V5A3,3 0 0,1 17,2C18.31,2 19.42,2.83 19.83,4H17A1,1 0 0,0 16,5V14.94C18,14.62 20,13 22,13V15C19.78,15 17.56,17 15.33,17C13.11,17 10.89,15 8.67,15C6.44,15 4.22,16 2,17V15M14,8H9V10H14V8M14,12H9V13C10.67,13.16 12.33,14.31 14,14.79V12M2,19C4.22,18 6.44,17 8.67,17C10.89,17 13.11,19 15.33,19C17.56,19 19.78,17 22,17V19C19.78,19 17.56,21 15.33,21C13.11,21 10.89,19 8.67,19C6.44,19 4.22,20 2,21V19Z", "Recreation & style"], "barber": ["Barber", "#f3b0c3", "M19,3L13,9L15,11L22,4V3M12,12.5A0.5,0.5 0 0,1 11.5,12A0.5,0.5 0 0,1 12,11.5A0.5,0.5 0 0,1 12.5,12A0.5,0.5 0 0,1 12,12.5M6,20A2,2 0 0,1 4,18C4,16.89 4.9,16 6,16A2,2 0 0,1 8,18C8,19.11 7.1,20 6,20M6,8A2,2 0 0,1 4,6C4,4.89 4.9,4 6,4A2,2 0 0,1 8,6C8,7.11 7.1,8 6,8M9.64,7.64C9.87,7.14 10,6.59 10,6A4,4 0 0,0 6,2A4,4 0 0,0 2,6A4,4 0 0,0 6,10C6.59,10 7.14,9.87 7.64,9.64L10,12L7.64,14.36C7.14,14.13 6.59,14 6,14A4,4 0 0,0 2,18A4,4 0 0,0 6,22A4,4 0 0,0 10,18C10,17.41 9.87,16.86 9.64,16.36L12,14L19,21H22V20L9.64,7.64Z", "Recreation & style"], "tattoo": ["Tattoo studio", "#c98bdb", "M9.75 20.85C11.53 20.15 11.14 18.22 10.24 17C9.35 15.75 8.12 14.89 6.88 14.06C6 13.5 5.19 12.8 4.54 12C4.26 11.67 3.69 11.06 4.27 10.94C4.86 10.82 5.88 11.4 6.4 11.62C7.31 12 8.21 12.44 9.05 12.96L10.06 11.26C8.5 10.23 6.5 9.32 4.64 9.05C3.58 8.89 2.46 9.11 2.1 10.26C1.78 11.25 2.29 12.25 2.87 13.03C4.24 14.86 6.37 15.74 7.96 17.32C8.3 17.65 8.71 18.04 8.91 18.5C9.12 18.94 9.07 18.97 8.6 18.97C7.36 18.97 5.81 18 4.8 17.36L3.79 19.06C5.32 20 7.88 21.47 9.75 20.85M20.84 5.25C21.06 5.03 21.06 4.67 20.84 4.46L19.54 3.16C19.33 2.95 18.97 2.95 18.76 3.16L17.74 4.18L19.82 6.26M11 10.92V13H13.08L19.23 6.85L17.15 4.77L11 10.92Z", "Recreation & style"], "fashion": ["Fashion", "#9fb4ff", "M12 4A3.5 3.5 0 0 0 8.5 7.5H10.5A1.5 1.5 0 0 1 12 6A1.5 1.5 0 0 1 13.5 7.5A1.5 1.5 0 0 1 12 9C11.45 9 11 9.45 11 10V11.75L2.4 18.2A1 1 0 0 0 3 20H21A1 1 0 0 0 21.6 18.2L13 11.75V10.85A3.5 3.5 0 0 0 15.5 7.5A3.5 3.5 0 0 0 12 4M12 13.5L18 18H6Z", "Recreation & style"], "carmeet": ["Car meet", "#ff6b5f", "M8,11L9.5,6.5H18.5L20,11M18.5,16A1.5,1.5 0 0,1 17,14.5A1.5,1.5 0 0,1 18.5,13A1.5,1.5 0 0,1 20,14.5A1.5,1.5 0 0,1 18.5,16M9.5,16A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 9.5,13A1.5,1.5 0 0,1 11,14.5A1.5,1.5 0 0,1 9.5,16M19.92,6C19.71,5.4 19.14,5 18.5,5H9.5C8.86,5 8.29,5.4 8.08,6L6,12V20A1,1 0 0,0 7,21H8A1,1 0 0,0 9,20V19H19V20A1,1 0 0,0 20,21H21A1,1 0 0,0 22,20V12L19.92,6M14.92,3C14.71,2.4 14.14,2 13.5,2H4.5C3.86,2 3.29,2.4 3.08,3L1,9V17A1,1 0 0,0 2,18H3A1,1 0 0,0 4,17V12.91C3.22,12.63 2.82,11.77 3.1,11C3.32,10.4 3.87,10 4.5,10H4.57L5.27,8H3L4.5,3.5H15.09L14.92,3Z", "Vehicle lifestyle"], "race": ["Race route", "#f4f4f4", "M18,15A3,3 0 0,1 21,18A3,3 0 0,1 18,21C16.69,21 15.58,20.17 15.17,19H14V17H15.17C15.58,15.83 16.69,15 18,15M18,17A1,1 0 0,0 17,18A1,1 0 0,0 18,19A1,1 0 0,0 19,18A1,1 0 0,0 18,17M18,8A1.43,1.43 0 0,0 19.43,6.57C19.43,5.78 18.79,5.14 18,5.14C17.21,5.14 16.57,5.78 16.57,6.57A1.43,1.43 0 0,0 18,8M18,2.57A4,4 0 0,1 22,6.57C22,9.56 18,14 18,14C18,14 14,9.56 14,6.57A4,4 0 0,1 18,2.57M8.83,17H10V19H8.83C8.42,20.17 7.31,21 6,21A3,3 0 0,1 3,18C3,16.69 3.83,15.58 5,15.17V14H7V15.17C7.85,15.47 8.53,16.15 8.83,17M6,17A1,1 0 0,0 5,18A1,1 0 0,0 6,19A1,1 0 0,0 7,18A1,1 0 0,0 6,17M6,3A3,3 0 0,1 9,6C9,7.31 8.17,8.42 7,8.83V10H5V8.83C3.83,8.42 3,7.31 3,6A3,3 0 0,1 6,3M6,5A1,1 0 0,0 5,6A1,1 0 0,0 6,7A1,1 0 0,0 7,6A1,1 0 0,0 6,5M11,19V17H13V19H11M7,13H5V11H7V13Z", "Vehicle lifestyle"], "photo": ["Photo location", "#dfe6ee", "M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z", "Vehicle lifestyle"], "vspawn": ["Vehicle spawn location", "#ffb23f", "M23 8C23 4.13 19.87 1 16 1C12.47 1 9.57 3.61 9.08 7H4.5C3.84 7 3.28 7.42 3.08 8L1 14V22C1 22.55 1.45 23 2 23H3C3.55 23 4 22.55 4 22V21H16V22C16 22.55 16.45 23 17 23H18C18.55 23 19 22.55 19 22V14.32C21.36 13.19 23 10.79 23 8M4.5 8.5H9.03C9.15 10.26 9.92 11.84 11.11 13H3L4.5 8.5M4.5 18C3.67 18 3 17.33 3 16.5S3.67 15 4.5 15 6 15.67 6 16.5 5.33 18 4.5 18M15.5 18C14.67 18 14 17.33 14 16.5S14.67 15 15.5 15 17 15.67 17 16.5 16.33 18 15.5 18M16 13C14.61 13 13.44 12.5 12.47 11.53C11.5 10.56 11 9.39 11 8C11 6.64 11.5 5.46 12.47 4.5C13.44 3.5 14.61 3 16 3C17.36 3 18.54 3.5 19.5 4.5C20.5 5.46 21 6.64 21 8C21 9.39 20.5 10.56 19.5 11.53C18.54 12.5 17.36 13 16 13M16.5 8.25L19.36 9.94L18.61 11.16L15 9V4H16.5V8.25Z", "Vehicles & spawns"], "vfixed": ["Fixed vehicle location", "#5fd0a0", "M9 0C7.3 0 6 1.3 6 3S7.3 6 9 6C10.3 6 11.4 5.2 11.8 4H14V6H16V4H18V2H11.8C11.4 .8 10.3 0 9 0M9 2C9.6 2 10 2.4 10 3S9.6 4 9 4 8 3.6 8 3 8.4 2 9 2M6.5 8C5.8 8 5.3 8.4 5.1 9L3 15V23C3 23.6 3.4 24 4 24H5C5.6 24 6 23.6 6 23V22H18V23C18 23.6 18.4 24 19 24H20C20.6 24 21 23.6 21 23V15L18.9 9C18.7 8.4 18.1 8 17.5 8H6.5M6.5 9.5H17.5L19 14H5L6.5 9.5M6.5 16C7.3 16 8 16.7 8 17.5S7.3 19 6.5 19 5 18.3 5 17.5 5.7 16 6.5 16M17.5 16C18.3 16 19 16.7 19 17.5S18.3 19 17.5 19 16 18.3 16 17.5 16.7 16 17.5 16Z", "Vehicles & spawns"], "vsteal": ["Vehicle to steal later", "#ff4d6d", "M12 18C12 14.69 14.69 12 18 12C19.09 12 20.12 12.3 21 12.81V12L18.92 6C18.72 5.42 18.16 5 17.5 5H6.5C5.84 5 5.28 5.42 5.08 6L3 12V20C3 20.55 3.45 21 4 21H5C5.55 21 6 20.55 6 20V19H12.09C12.04 18.67 12 18.34 12 18M6.5 6.5H17.5L19 11H5L6.5 6.5M6.5 16C5.67 16 5 15.33 5 14.5S5.67 13 6.5 13 8 13.67 8 14.5 7.33 16 6.5 16M19 21V19H15V17H19V15L22 18L19 21", "Vehicles & spawns"], "trailer": ["Trailer spawn", "#c7a27a", "M22,15V17H10A3,3 0 0,1 7,20A3,3 0 0,1 4,17H2V6A2,2 0 0,1 4,4H17A2,2 0 0,1 19,6V15H22M7,16A1,1 0 0,0 6,17A1,1 0 0,0 7,18A1,1 0 0,0 8,17A1,1 0 0,0 7,16Z", "Vehicles & spawns"], "surveil": ["Surveillance point", "#8fb3c9", "M11,6H13V13H11V6M9,20A1,1 0 0,1 8,21H5A1,1 0 0,1 4,20V15L6,6H10V13A1,1 0 0,1 9,14V20M10,5H7V3H10V5M15,20V14A1,1 0 0,1 14,13V6H18L20,15V20A1,1 0 0,1 19,21H16A1,1 0 0,1 15,20M14,5V3H17V5H14Z", "Surveillance & danger"], "danger": ["Dangerous area", "#ff5340", "M13 14H11V9H13M13 18H11V16H13M1 21H23L12 2L1 21Z", "Surveillance & danger"], "scenic": ["Scenic view", "#8fd3a7", "M14,6L10.25,11L13.1,14.8L11.5,16C9.81,13.75 7,10 7,10L1,18H23L14,6Z", "Exploration"], "sunset": ["Sunset spot", "#ff8a4c", "M3,12H7A5,5 0 0,1 12,7A5,5 0 0,1 17,12H21A1,1 0 0,1 22,13A1,1 0 0,1 21,14H3A1,1 0 0,1 2,13A1,1 0 0,1 3,12M5,16H19A1,1 0 0,1 20,17A1,1 0 0,1 19,18H5A1,1 0 0,1 4,17A1,1 0 0,1 5,16M17,20A1,1 0 0,1 18,21A1,1 0 0,1 17,22H7A1,1 0 0,1 6,21A1,1 0 0,1 7,20H17M15,12A3,3 0 0,0 12,9A3,3 0 0,0 9,12H15M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7Z", "Exploration"], "camping": ["Camping", "#d7b56d", "M4,6C4,7.19 4.39,8.27 5,9A3,3 0 0,1 2,6A3,3 0 0,1 5,3C4.39,3.73 4,4.81 4,6M2,21V19H4.76L12,4.78L19.24,19H22V21H2M12,9.19L7,19H17L12,9.19Z", "Exploration"], "nature": ["Nature", "#7dbb5a", "M10,21V18H3L8,13H5L10,8H7L12,3L17,8H14L19,13H16L21,18H14V21H10Z", "Exploration"], "hidden": ["Hidden place", "#a9a0d6", "M11.83,9L15,12.16C15,12.11 15,12.05 15,12A3,3 0 0,0 12,9C11.94,9 11.89,9 11.83,9M7.53,9.8L9.08,11.35C9.03,11.56 9,11.77 9,12A3,3 0 0,0 12,15C12.22,15 12.44,14.97 12.65,14.92L14.2,16.47C13.53,16.8 12.79,17 12,17A5,5 0 0,1 7,12C7,11.21 7.2,10.47 7.53,9.8M2,4.27L4.28,6.55L4.73,7C3.08,8.3 1.78,10 1,12C2.73,16.39 7,19.5 12,19.5C13.55,19.5 15.03,19.2 16.38,18.66L16.81,19.08L19.73,22L21,20.73L3.27,3M12,7A5,5 0 0,1 17,12C17,12.64 16.87,13.26 16.64,13.82L19.57,16.75C21.07,15.5 22.27,13.86 23,12C21.27,7.61 17,4.5 12,4.5C10.6,4.5 9.26,4.75 8,5.2L10.17,7.35C10.74,7.13 11.35,7 12,7Z", "Exploration"], "roadtrip": ["Road trip stop", "#e6d37a", "M18.1,4.8C18,4.3 17.6,4 17.1,4H13L13.2,7H10.8L11,4H6.8C6.3,4 5.9,4.4 5.8,4.8L3.1,18.8C3,19.4 3.5,20 4.1,20H10L10.3,15H13.7L14,20H19.8C20.4,20 20.9,19.4 20.8,18.8L18.1,4.8M10.4,13L10.6,9H13.2L13.4,13H10.4Z", "Exploration"], "safehouse": ["Safehouses", "#6ee75a", "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z", "World"], "hangout": ["Hangout spots", "#c792ff", "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z", "World"], "rally": ["Rally spots", "#ffffff", "M14.4,6H20V16H13L12.6,14H7V21H5V4H14L14.4,6M14,14H16V12H18V10H16V8H14V10L13,8V6H11V8H9V6H7V8H9V10H7V12H9V10H11V12H13V10L14,12V14M11,10V8H13V10H11M14,10H16V12H14V10Z", "World"], "garage": ["Garages", "#b0c4d8", "M19,20H17V11H7V20H5V9L12,5L19,9V20M8,12H16V14H8V12M8,15H16V17H8V15M16,18V20H8V18H16Z", "World"], "modshop": ["Mod shops", "#ff9933", "M22.7,19L13.6,9.9C14.5,7.6 14,4.9 12.1,3C10.1,1 7.1,0.6 4.7,1.7L9,6L6,9L1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1C4.8,14 7.5,14.5 9.8,13.6L18.9,22.7C19.3,23.1 19.9,23.1 20.3,22.7L22.6,20.4C23.1,20 23.1,19.3 22.7,19Z", "World"], "gas": ["Gas stations", "#bfe3ff", "M18,10A1,1 0 0,1 17,9A1,1 0 0,1 18,8A1,1 0 0,1 19,9A1,1 0 0,1 18,10M12,10H6V5H12M19.77,7.23L19.78,7.22L16.06,3.5L15,4.56L17.11,6.67C16.17,7 15.5,7.93 15.5,9A2.5,2.5 0 0,0 18,11.5C18.36,11.5 18.69,11.42 19,11.29V18.5A1,1 0 0,1 18,19.5A1,1 0 0,1 17,18.5V14C17,12.89 16.1,12 15,12H14V5C14,3.89 13.1,3 12,3H6C4.89,3 4,3.89 4,5V21H14V13.5H15.5V18.5A2.5,2.5 0 0,0 18,21A2.5,2.5 0 0,0 20.5,18.5V9C20.5,8.31 20.22,7.68 19.77,7.23Z", "World"], "npc": ["NPCs", "#ffd23f", "M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z", "World"], "friend": ["Friends", "#ff7ac6", "M15,14C12.3,14 7,15.3 7,18V20H23V18C23,15.3 17.7,14 15,14M15,12A4,4 0 0,0 19,8A4,4 0 0,0 15,4A4,4 0 0,0 11,8A4,4 0 0,0 15,12M5,15L4.4,14.5C2.4,12.6 1,11.4 1,9.9C1,8.7 2,7.7 3.2,7.7C3.9,7.7 4.6,8 5,8.5C5.4,8 6.1,7.7 6.8,7.7C8,7.7 9,8.6 9,9.9C9,11.4 7.6,12.6 5.6,14.5L5,15Z", "World"], "gang": ["Gangs", "#e8e0d0", "M12,2A9,9 0 0,0 3,11C3,14.03 4.53,16.82 7,18.47V22H9V19H11V22H13V19H15V22H17V18.46C19.47,16.81 21,14 21,11A9,9 0 0,0 12,2M8,11A2,2 0 0,1 10,13A2,2 0 0,1 8,15A2,2 0 0,1 6,13A2,2 0 0,1 8,11M16,11A2,2 0 0,1 18,13A2,2 0 0,1 16,15A2,2 0 0,1 14,13A2,2 0 0,1 16,11M12,14L13.5,17H10.5L12,14Z", "World"], "police": ["Police", "#3f8cff", "M22 4L20 2C18.85 2.64 17.4 3 16 3C14.6 3 13.14 2.63 12 2C10.86 2.63 9.4 3 8 3C6.6 3 5.15 2.64 4 2L2 4C2 4 4 6 4 8S2 14 2 16C2 20 12 22 12 22S22 20 22 16C22 14 20 10 20 8S22 4 22 4M15.05 16.45L11.97 14.59L8.9 16.45L9.72 12.95L7 10.61L10.58 10.3L11.97 7L13.37 10.29L16.95 10.6L14.23 12.94L15.05 16.45Z", "World"], "hospital": ["Hospitals", "#ff6b81", "M18,14H14V18H10V14H6V10H10V6H14V10H18M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3Z", "World"], "job": ["Missions", "#f6e05e", "M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4C2.89,21 2,20.1 2,19V8C2,6.89 2.89,6 4,6H8V4C8,2.89 8.89,2 10,2M14,6V4H10V6H14Z", "World"], "robbery": ["Robberies", "#9f7aea", "M15.83 9.81C14.7 9.7 13.69 10.38 13.46 11.5C13.46 11.84 14.81 12.29 16.05 12.29C17.29 12.29 18.41 11.5 18.41 11.28C18.41 11.05 17.63 9.93 15.83 9.81M8.18 9.81C6.38 9.93 5.59 10.94 5.59 11.27C5.59 11.5 6.82 12.29 7.95 12.29S10.54 11.84 10.54 11.5C10.31 10.38 9.19 9.7 8.18 9.81M16.95 16C15.04 16 13.8 13.75 12 13.75S8.85 16 7.05 16C4.69 16 3 13.86 3 10.04C3 7.68 3.68 7 6.71 7S10.54 8.24 12 8.24 14.36 7 17.29 7 21 7.79 21 10.04C21 13.86 19.31 16 16.95 16Z", "World"], "money": ["Money", "#38d982", "M5,6H23V18H5V6M14,9A3,3 0 0,1 17,12A3,3 0 0,1 14,15A3,3 0 0,1 11,12A3,3 0 0,1 14,9M9,8A2,2 0 0,1 7,10V14A2,2 0 0,1 9,16H19A2,2 0 0,1 21,14V10A2,2 0 0,1 19,8H9M1,10H3V20H19V22H1V10Z", "World"], "safe": ["Safes", "#cbd5e0", "M4,4A2,2 0 0,0 2,6V17A2,2 0 0,0 4,19V20H6V19H17V20H19V19A2,2 0 0,0 21,17V16H22V14H21V9H22V7H21V6A2,2 0 0,0 19,4H4M4,6H19V17H4V6M13.5,7.5A4,4 0 0,0 9.5,11.5A4,4 0 0,0 13.5,15.5A4,4 0 0,0 17.5,11.5A4,4 0 0,0 13.5,7.5M5,9V14H7V9H5M13.5,9.5A2,2 0 0,1 15.5,11.5A2,2 0 0,1 13.5,13.5A2,2 0 0,1 11.5,11.5A2,2 0 0,1 13.5,9.5Z", "World"], "weapon": ["Weapons", "#ff7043", "M7,5H23V9H22V10H16A1,1 0 0,0 15,11V12A2,2 0 0,1 13,14H9.62C9.24,14 8.89,14.22 8.72,14.56L6.27,19.45C6.1,19.79 5.76,20 5.38,20H2C2,20 -1,20 3,14C3,14 6,10 2,10V5H3L3.5,4H6.5L7,5M14,12V11A1,1 0 0,0 13,10H12C12,10 11,11 12,12A2,2 0 0,1 10,10A1,1 0 0,0 9,11V12A1,1 0 0,0 10,13H13A1,1 0 0,0 14,12Z", "World"], "gym": ["Gyms", "#d69e6b", "M20.57,14.86L22,13.43L20.57,12L17,15.57L8.43,7L12,3.43L10.57,2L9.14,3.43L7.71,2L5.57,4.14L4.14,2.71L2.71,4.14L4.14,5.57L2,7.71L3.43,9.14L2,10.57L3.43,12L7,8.43L15.57,17L12,20.57L13.43,22L14.86,20.57L16.29,22L18.43,19.86L19.86,21.29L21.29,19.86L19.86,18.43L22,16.29L20.57,14.86Z", "World"], "fishing": ["Fishing spots", "#35c9f0", "M12,20L12.76,17C9.5,16.79 6.59,15.4 5.75,13.58C5.66,14.06 5.53,14.5 5.33,14.83C4.67,16 3.33,16 2,16C3.1,16 3.5,14.43 3.5,12.5C3.5,10.57 3.1,9 2,9C3.33,9 4.67,9 5.33,10.17C5.53,10.5 5.66,10.94 5.75,11.42C6.4,10 8.32,8.85 10.66,8.32L9,5C11,5 13,5 14.33,5.67C15.46,6.23 16.11,7.27 16.69,8.38C19.61,9.08 22,10.66 22,12.5C22,14.38 19.5,16 16.5,16.66C15.67,17.76 14.86,18.78 14.17,19.33C13.33,20 12.67,20 12,20M17,11A1,1 0 0,0 16,12A1,1 0 0,0 17,13A1,1 0 0,0 18,12A1,1 0 0,0 17,11Z", "World"], "hunting": ["Hunting spots", "#c8a165", "M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z", "World"], "wildlife": ["Wildlife", "#a8d65c", "M8.35,3C9.53,2.83 10.78,4.12 11.14,5.9C11.5,7.67 10.85,9.25 9.67,9.43C8.5,9.61 7.24,8.32 6.87,6.54C6.5,4.77 7.17,3.19 8.35,3M15.5,3C16.69,3.19 17.35,4.77 17,6.54C16.62,8.32 15.37,9.61 14.19,9.43C13,9.25 12.35,7.67 12.72,5.9C13.08,4.12 14.33,2.83 15.5,3M3,7.6C4.14,7.11 5.69,8 6.5,9.55C7.26,11.13 7,12.79 5.87,13.28C4.74,13.77 3.2,12.89 2.41,11.32C1.62,9.75 1.9,8.08 3,7.6M21,7.6C22.1,8.08 22.38,9.75 21.59,11.32C20.8,12.89 19.26,13.77 18.13,13.28C17,12.79 16.74,11.13 17.5,9.55C18.31,8 19.86,7.11 21,7.6M19.33,18.38C19.37,19.32 18.65,20.36 17.79,20.75C16,21.57 13.88,19.87 11.89,19.87C9.9,19.87 7.76,21.64 6,20.75C5,20.26 4.31,18.96 4.44,17.88C4.62,16.39 6.41,15.59 7.47,14.5C8.88,13.09 9.88,10.44 11.89,10.44C13.89,10.44 14.95,13.05 16.3,14.5C17.41,15.72 19.26,16.75 19.33,18.38Z", "World"], "stunt": ["Stunts", "#ff8a65", "M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z", "World"], "games": ["Sports and games", "#81e6d9", "M19.78,3H11.22C10.55,3 10,3.55 10,4.22V8H16V14H19.78C20.45,14 21,13.45 21,12.78V4.22C21,3.55 20.45,3 19.78,3M12.44,6.67C11.76,6.67 11.21,6.12 11.21,5.44C11.21,4.76 11.76,4.21 12.44,4.21A1.23,1.23 0 0,1 13.67,5.44C13.67,6.12 13.12,6.67 12.44,6.67M18.56,12.78C17.88,12.79 17.33,12.24 17.32,11.56C17.31,10.88 17.86,10.33 18.54,10.32C19.22,10.31 19.77,10.86 19.78,11.56C19.77,12.23 19.23,12.77 18.56,12.78M18.56,6.67C17.88,6.68 17.33,6.13 17.32,5.45C17.31,4.77 17.86,4.22 18.54,4.21C19.22,4.2 19.77,4.75 19.78,5.44C19.78,6.12 19.24,6.66 18.56,6.67M4.22,10H12.78A1.22,1.22 0 0,1 14,11.22V19.78C14,20.45 13.45,21 12.78,21H4.22C3.55,21 3,20.45 3,19.78V11.22C3,10.55 3.55,10 4.22,10M8.5,14.28C7.83,14.28 7.28,14.83 7.28,15.5C7.28,16.17 7.83,16.72 8.5,16.72C9.17,16.72 9.72,16.17 9.72,15.5A1.22,1.22 0 0,0 8.5,14.28M5.44,11.22C4.77,11.22 4.22,11.77 4.22,12.44A1.22,1.22 0 0,0 5.44,13.66C6.11,13.66 6.66,13.11 6.66,12.44V12.44C6.66,11.77 6.11,11.22 5.44,11.22M11.55,17.33C10.88,17.33 10.33,17.88 10.33,18.55C10.33,19.22 10.88,19.77 11.55,19.77A1.22,1.22 0 0,0 12.77,18.55H12.77C12.77,17.88 12.23,17.34 11.56,17.33H11.55Z", "World"], "treasure": ["Treasure", "#e0a100", "M5,4H19A3,3 0 0,1 22,7V11H15V10H9V11H2V7A3,3 0 0,1 5,4M11,11H13V13H11V11M2,12H9V13L11,15H13L15,13V12H22V20H2V12Z", "World"], "secret": ["Easter eggs", "#f8a5ff", "M6.89,6.36C8.23,3.91 10,2 12,2C14,2 15.77,3.91 17.11,6.36C16.26,6.57 15.5,7.07 15,7.77C13.79,6.11 11.46,5.75 9.8,6.97C9.5,7.19 9.22,7.46 9,7.77C8.5,7.07 7.74,6.57 6.89,6.36M15,18.06L12,15.06L9,18.06L6,15.06L4.73,16.33C5.75,20.35 9.83,22.77 13.84,21.76C16.5,21.08 18.59,19 19.27,16.33L18,15.06L15,18.06M9,15.94L12,12.94L15,15.94L18,12.94L19.5,14.44C19.37,12.13 18.8,9.86 17.81,7.76C16.65,7.86 15.75,8.83 15.75,10H14.25A2.25,2.25 0 0,0 12,7.75A2.25,2.25 0 0,0 9.75,10H8.25C8.25,8.83 7.35,7.86 6.19,7.76C5.2,9.86 4.63,12.13 4.5,14.44L6,12.94L9,15.94Z", "World"], "mystery": ["Mysteries", "#b794f4", "M15.07,11.25L14.17,12.17C13.45,12.89 13,13.5 13,15H11V14.5C11,13.39 11.45,12.39 12.17,11.67L13.41,10.41C13.78,10.05 14,9.55 14,9C14,7.89 13.1,7 12,7A2,2 0 0,0 10,9H8A4,4 0 0,1 12,5A4,4 0 0,1 16,9C16,9.88 15.64,10.67 15.07,11.25M13,19H11V17H13M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z", "World"], "favorite": ["Favorites", "#ffe600", "M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z", "World"], "wreck": ["Shipwreck", "#7aa7d9", "M20.96 21C19.9 21 18.9 20.74 17.96 20.24C16.12 21.24 13.81 21.24 11.97 20.24C10.13 21.24 7.82 21.24 6 20.24C4.77 20.93 3.36 21.04 2 21V19C3.41 19.04 4.77 18.89 6 18C7.74 19.24 10.21 19.24 11.97 18C13.74 19.24 16.2 19.24 17.96 18C19.17 18.89 20.54 19.04 21.94 19V21H20.96M22 3.5L7.11 5.96L13.11 12.17L22 3.5M10.81 16.36L11.97 15.54L13.12 16.36C13.65 16.72 14.3 16.93 14.97 16.93C15.12 16.93 15.28 16.91 15.43 16.89L5.2 6.31C4.29 7.65 3.9 9.32 4 10.92L9.74 16.83C10.13 16.74 10.5 16.58 10.81 16.36Z", "Underwater"], "boat": ["Boat wreck", "#5b8def", "M6,6H18V9.96L12,8L6,9.96M3.94,19H4C5.6,19 7,18.12 8,17C9,18.12 10.4,19 12,19C13.6,19 15,18.12 16,17C17,18.12 18.4,19 20,19H20.05L21.95,12.31C22.03,12.06 22,11.78 21.89,11.54C21.76,11.3 21.55,11.12 21.29,11.04L20,10.62V6C20,4.89 19.1,4 18,4H15V1H9V4H6A2,2 0 0,0 4,6V10.62L2.71,11.04C2.45,11.12 2.24,11.3 2.11,11.54C2,11.78 1.97,12.06 2.05,12.31M20,21C18.61,21 17.22,20.53 16,19.67C13.56,21.38 10.44,21.38 8,19.67C6.78,20.53 5.39,21 4,21H2V23H4C5.37,23 6.74,22.65 8,22C10.5,23.3 13.5,23.3 16,22C17.26,22.65 18.62,23 20,23H22V21H20Z", "Underwater"], "aircraft": ["Aircraft wreck", "#b8c7e0", "M20.56 3.91C21.15 4.5 21.15 5.45 20.56 6.03L16.67 9.92L18.79 19.11L17.38 20.53L13.5 13.1L9.6 17L9.96 19.47L8.89 20.53L7.13 17.35L3.94 15.58L5 14.5L7.5 14.87L11.37 11L3.94 7.09L5.36 5.68L14.55 7.8L18.44 3.91C19 3.33 20 3.33 20.56 3.91Z", "Underwater"], "subveh": ["Submerged vehicle", "#6fb1c9", "M16,6L19,10H21C22.11,10 23,10.89 23,12V15H21A3,3 0 0,1 18,18A3,3 0 0,1 15,15H9A3,3 0 0,1 6,18A3,3 0 0,1 3,15H1V12C1,10.89 1.89,10 3,10L6,6H16M10.5,7.5H6.75L4.86,10H10.5V7.5M12,7.5V10H17.14L15.25,7.5H12M6,13.5A1.5,1.5 0 0,0 4.5,15A1.5,1.5 0 0,0 6,16.5A1.5,1.5 0 0,0 7.5,15A1.5,1.5 0 0,0 6,13.5M18,13.5A1.5,1.5 0 0,0 16.5,15A1.5,1.5 0 0,0 18,16.5A1.5,1.5 0 0,0 19.5,15A1.5,1.5 0 0,0 18,13.5Z", "Underwater"], "uegg": ["Underwater Easter egg", "#f59ee8", "M16,3H4A2,2 0 0,0 2,5V10A2,2 0 0,0 4,12H7.15C7.57,12 7.95,12.24 8.1,12.63C8.44,13.68 9.58,14.25 10.62,13.91C11.23,13.71 11.7,13.23 11.9,12.63C12.05,12.24 12.43,12 12.85,12H16A2,2 0 0,0 18,10V5A2,2 0 0,0 16,3M16,10H11.35C11.1,9.46 10.59,9.09 10,9C9.41,9.09 8.9,9.46 8.65,10H4V5H16V10M22,2V15.5A6.5,6.5 0 0,1 15.5,22C13.79,22 12.15,21.32 10.93,20.12C8.95,20.58 6.88,19.79 5.71,18.12L7.62,17.29C8.5,18.22 9.84,18.5 11,18C11.2,17.91 11.39,17.8 11.56,17.67C12.4,17.05 12.87,16.04 12.78,15L14.69,14.17C15.1,16.04 14.41,18 12.9,19.17C13.66,19.71 14.57,20 15.5,20C18,20 20,18 20,15.5V2H22Z", "Underwater"], "ustruct": ["Underwater structure", "#c3b091", "M7,14V10.91C6.28,10.58 5.61,10.18 5,9.71V14H7M5,18H3V16H1V14H3V7H5V8.43C6.8,10 9.27,11 12,11C14.73,11 17.2,10 19,8.43V7H21V14H23V16H21V18H19V16H5V18M17,10.91V14H19V9.71C18.39,10.18 17.72,10.58 17,10.91M16,14V11.32C15.36,11.55 14.69,11.72 14,11.84V14H16M13,14V11.96L12,12L11,11.96V14H13M10,14V11.84C9.31,11.72 8.64,11.55 8,11.32V14H10Z", "Underwater"], "ruins": ["Underwater ruins", "#e0c58f", "M6,5H18A1,1 0 0,1 19,6A1,1 0 0,1 18,7H6A1,1 0 0,1 5,6A1,1 0 0,1 6,5M21,2V4H3V2H21M15,8H17V22H15V8M7,8H9V22H7V8M11,8H13V22H11V8Z", "Underwater"], "cave": ["Underwater cave", "#a08cd1", "M12 2C6.5 2 2 6.5 2 12V22H22V12C22 6.5 17.5 2 12 2M7.1 5.69C8.21 4.83 9.54 4.25 11 4.07V6.09C10.09 6.24 9.25 6.6 8.53 7.11L7.1 5.69M15.47 7.11C14.75 6.6 13.91 6.24 13 6.09V4.07C14.46 4.25 15.79 4.83 16.9 5.69L15.47 7.11M5.69 7.1L7.11 8.53C6.6 9.25 6.24 10.09 6.09 11H4.07C4.25 9.54 4.83 8.21 5.69 7.1M6 13V15.5H4V13H6M4 20V17.5H6V20H4M16.89 8.53L18.31 7.1C19.17 8.21 19.75 9.54 19.93 11H17.91C17.76 10.09 17.4 9.25 16.89 8.53M18 13H20V15.5H18V13M18 20V17.5H20V20H18Z", "Underwater"], "usecret": ["Underwater secret", "#ff8fa3", "M12,1A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8H17V6A5,5 0 0,0 12,1M12,2.9C13.71,2.9 15.1,4.29 15.1,6V8H8.9V6C8.9,4.29 10.29,2.9 12,2.9M12.19,10.5C13.13,10.5 13.88,10.71 14.42,11.12C14.96,11.54 15.23,12.1 15.23,12.8C15.23,13.24 15.08,13.63 14.79,14C14.5,14.36 14.12,14.64 13.66,14.85C13.4,15 13.23,15.15 13.14,15.32C13.05,15.5 13,15.72 13,16H11C11,15.5 11.1,15.16 11.29,14.92C11.5,14.68 11.84,14.4 12.36,14.08C12.62,13.94 12.83,13.76 13,13.54C13.14,13.33 13.22,13.08 13.22,12.8C13.22,12.5 13.13,12.28 12.95,12.11C12.77,11.93 12.5,11.85 12.19,11.85C11.92,11.85 11.7,11.92 11.5,12.06C11.34,12.2 11.24,12.41 11.24,12.69H9.27C9.22,12 9.5,11.4 10.05,11.04C10.59,10.68 11.3,10.5 12.19,10.5M11,17H13V19H11V17Z", "Underwater"], "entrance": ["Underwater entrance", "#9ee6a0", "M12,3C10.89,3 10,3.89 10,5H3V19H2V21H22V19H21V5C21,3.89 20.11,3 19,3H12M12,5H19V19H12V5M5,11H7V13H5V11Z", "Underwater"], "dive": ["Diving spot", "#38d9ff", "M1 13C1 11.9 1.9 11 3 11S5 11.9 5 13 4.1 15 3 15 1 14.1 1 13M8.89 10.11L13.42 8.9L12.64 6L8.11 7.21C7.31 7.42 6.83 8.25 7.05 9.05C7.27 9.85 8.09 10.33 8.89 10.11M20.5 5.9L23 3L22 2L19 5L17 9L7.5 11.87C6.7 12.07 6.13 12.76 6 13.55L5.24 18L2.4 21.8L4 23L7 19L8.14 15.86L14 14L19 10.5L20.5 5.9Z", "Underwater"], "uview": ["Underwater viewpoint", "#d6f5ff", "M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17M12,4.5C7,4.5 2.73,7.61 1,12C2.73,16.39 7,19.5 12,19.5C17,19.5 21.27,16.39 23,12C21.27,7.61 17,4.5 12,4.5Z", "Underwater"], "seabed": ["Interesting seabed", "#4fd1c5", "M20,12H22V14H20C18.62,14 17.26,13.65 16,13C13.5,14.3 10.5,14.3 8,13C6.74,13.65 5.37,14 4,14H2V12H4C5.39,12 6.78,11.53 8,10.67C10.44,12.38 13.56,12.38 16,10.67C17.22,11.53 18.61,12 20,12M20,6H22V8H20C18.62,8 17.26,7.65 16,7C13.5,8.3 10.5,8.3 8,7C6.74,7.65 5.37,8 4,8H2V6H4C5.39,6 6.78,5.53 8,4.67C10.44,6.38 13.56,6.38 16,4.67C17.22,5.53 18.61,6 20,6M20,18H22V20H20C18.62,20 17.26,19.65 16,19C13.5,20.3 10.5,20.3 8,19C6.74,19.65 5.37,20 4,20H2V18H4C5.39,18 6.78,17.53 8,16.67C10.44,18.38 13.56,18.38 16,16.67C17.22,17.53 18.61,18 20,18Z", "Underwater"], "uroute": ["Underwater exploration route", "#8ab4ff", "M6.5,8.11C5.61,8.11 4.89,7.39 4.89,6.5A1.61,1.61 0 0,1 6.5,4.89C7.39,4.89 8.11,5.61 8.11,6.5V6.5A1.61,1.61 0 0,1 6.5,8.11M6.5,2C4,2 2,4 2,6.5C2,9.87 6.5,14.86 6.5,14.86C6.5,14.86 11,9.87 11,6.5C11,4 9,2 6.5,2M17.5,8.11A1.61,1.61 0 0,1 15.89,6.5C15.89,5.61 16.61,4.89 17.5,4.89C18.39,4.89 19.11,5.61 19.11,6.5A1.61,1.61 0 0,1 17.5,8.11M17.5,2C15,2 13,4 13,6.5C13,9.87 17.5,14.86 17.5,14.86C17.5,14.86 22,9.87 22,6.5C22,4 20,2 17.5,2M17.5,16C16.23,16 15.1,16.8 14.68,18H9.32C8.77,16.44 7.05,15.62 5.5,16.17C3.93,16.72 3.11,18.44 3.66,20C4.22,21.56 5.93,22.38 7.5,21.83C8.35,21.53 9,20.85 9.32,20H14.69C15.24,21.56 16.96,22.38 18.5,21.83C20.08,21.28 20.9,19.56 20.35,18C19.92,16.8 18.78,16 17.5,16V16M17.5,20.5A1.5,1.5 0 0,1 16,19A1.5,1.5 0 0,1 17.5,17.5A1.5,1.5 0 0,1 19,19A1.5,1.5 0 0,1 17.5,20.5Z", "Underwater"], "ctool": ["Scoop container (locked)", "#ff7a1a", "M21,16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V7.5C3,7.12 3.21,6.79 3.53,6.62L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.79,6.79 21,7.12 21,7.5V16.5M12,4.15L10.11,5.22L16,8.61L17.96,7.5L12,4.15M6.04,7.5L12,10.85L13.96,9.75L8.08,6.35L6.04,7.5M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V9.21L13,12.58V19.29L19,15.91Z", "Scoop containers"], "cfree": ["Scoop container (opened)", "#3fe0c5", "M2,10.96C1.5,10.68 1.35,10.07 1.63,9.59L3.13,7C3.24,6.8 3.41,6.66 3.6,6.58L11.43,2.18C11.59,2.06 11.79,2 12,2C12.21,2 12.41,2.06 12.57,2.18L20.47,6.62C20.66,6.72 20.82,6.88 20.91,7.08L22.36,9.6C22.64,10.08 22.47,10.69 22,10.96L21,11.54V16.5C21,16.88 20.79,17.21 20.47,17.38L12.57,21.82C12.41,21.94 12.21,22 12,22C11.79,22 11.59,21.94 11.43,21.82L3.53,17.38C3.21,17.21 3,16.88 3,16.5V10.96C2.7,11.13 2.32,11.14 2,10.96M12,4.15V4.15L12,10.85V10.85L17.96,7.5L12,4.15M5,15.91L11,19.29V12.58L5,9.21V15.91M19,15.91V12.69L14,15.59C13.67,15.77 13.3,15.76 13,15.6V19.29L19,15.91M13.85,13.36L20.13,9.73L19.55,8.72L13.27,12.35L13.85,13.36Z", "Scoop containers"]};
 const $ = id => document.getElementById(id);
@@ -113,9 +121,10 @@ function write(value, key) {
 const svg = (k, s) => `<svg viewBox="-2 -2 28 28" width="${s}" height="${s}" aria-hidden="true"><path d="${CATS[k][2]}" fill="${CATS[k][1]}" stroke="#17121f" stroke-width="3" stroke-linejoin="round" style="paint-order:stroke"/></svg>`;
 const clean = a => (Array.isArray(a) ? a : []).filter(p => p && Number.isFinite(p.lat) && Number.isFinite(p.lng)).map(p => ({
   id: String(p.id || Date.now() + Math.random()), lat: p.lat, lng: p.lng, title: String(p.title || ''), desc: [p.desc, ...[['Depth', p.depth], ['Found', p.found], ['Equipment', p.equip], ['Status', p.status], ['Notes', p.notes]].filter(x => x[1]).map(x => x.join(': '))].filter(Boolean).join('\n'),
-  cat: category(p), kind: String(p.kind || ''), fav: !!p.fav, photo: String(p.photo || '').startsWith('data:image/') ? p.photo : '' }));
-let pins = [], size = 28, allHidden = false, editing, chosen, newPhoto, layer, db, ready = false, hadPopup = false, selId, newId, theme = 'dark', noside = false, home;
+  cat: category(p), kind: String(p.kind || ''), fav: !!p.fav, photos: (Array.isArray(p.photos) ? p.photos : []).filter(x => x && typeof x.id === 'string' && x.id).map(x => ({ id: x.id, t: +x.t || 0 })) }));
+let pins = [], size = 28, allHidden = false, editing, chosen, layer, db, ready = false, hadPopup = false, selId, newId, theme = 'dark', noside = false, home;
 
+const native = !!window.Capacitor?.isNativePlatform?.();
 const touch = matchMedia('(pointer:coarse)').matches;
 const map = L.map('map', { tapHold: false, zoomSnap: touch ? 0 : 1, bounceAtZoomLimits: false, center: [0, 0], zoom: 3, maxZoom: 8, zoomControl: false }), markers = {};
 const group = L.layerGroup().addTo(map);
@@ -148,8 +157,22 @@ async function restore() {
     d = await req(db.transaction('kv').objectStore('kv').get('data'));
   } catch (e) { db = null; say('Browser storage is unavailable. Export backups to keep your pins.'); }
   try { d = d || JSON.parse(localStorage.getItem('leonida-journal')); } catch (e) {}
-  if (d && d.v !== 2 && db) db.transaction('kv', 'readwrite').objectStore('kv').put(d, 'before-upgrade');
+  if (d && (d.v || 0) < 2 && db) db.transaction('kv', 'readwrite').objectStore('kv').put(d, 'before-upgrade');
   if (d) { theme = d.theme || 'dark'; noside = !!d.noside; pins = clean(d.pins); size = Math.min(+d.iconSize || 28, 48); allHidden = !!d.allHidden; }
+  if (db && d) {
+    const keys = new Set(await req(kv().getAllKeys())), raw = new Map(d.pins.map(p => [String(p.id), p])), puts = [];
+    trash = (d.trash || []).filter(x => x.until > Date.now());
+    trash.forEach(x => { delete x.pin.photo; x.pin.photos ||= keys.has('photo:' + x.pin.id) ? [{ id: x.pin.id, t: 0 }] : []; });
+    pins.forEach(p => {
+      const r = raw.get(p.id) || {};
+      if (!p.photos.length && (r.hasPhoto || r.photo)) { p.photos = [{ id: p.id, t: 0 }]; if (typeof r.photo === 'string' && r.photo.startsWith('data:image/')) puts.push(['photo:' + p.id, r.photo]); }
+    });
+    if ((d.v || 0) < 4) { puts.push(['before-upgrade', d]); await persist(puts); }
+    const refs = new Set(), add = l => l.forEach(p => { (p.photos || []).forEach(o => refs.add(o.id)); if (p.hasPhoto) refs.add(p.id); });
+    add(pins); add(trash.map(x => x.pin)); const bi = await req(kv().get('before-import')); if (bi) add(bi.pins || []);
+    const stale = [...keys].filter(k => /^(photo|thumb):/.test(k) && !refs.has(k.slice(k.indexOf(':') + 1)));
+    if (stale.length) { const tx = db.transaction('kv', 'readwrite'); stale.forEach(k => tx.objectStore('kv').delete(k)); }
+  }
   $('size').value = size; ready = true; look(); draw();
   trash = (d?.trash || []).filter(x => x.until > Date.now()); trash.forEach(offerUndo);
   if (db) { const p = await req(db.transaction('kv').objectStore('kv').get('profile')); if (p) profile = fixProfile(p); }
@@ -157,7 +180,21 @@ async function restore() {
 }
 let trash = [];
 const data = () => ({ v: 2, trash, theme, noside, pins, iconSize: size, allHidden });
-const store = () => write(data(), 'data');
+const lite = () => ({ ...data(), v: 4 });
+const store = () => { clearTimeout(timer); timer = setTimeout(flush, 200); };
+let timer = 0, lastSave = 0;
+function persist(puts = [], dels = []) {
+  if (!db) { say('NOT SAVED: storage is unavailable. Close the app and reopen it.'); return Promise.resolve(false); }
+  try {
+    const tx = db.transaction('kv', 'readwrite'), os = tx.objectStore('kv');
+    os.put(lite(), 'data'); puts.forEach(([k, v]) => os.put(v, k)); dels.forEach(k => os.delete(k));
+    const job = done(tx).then(() => { localStorage.setItem('leonida-last-save', Date.now()); return true; }).catch(e => { say(e?.name === 'QuotaExceededError' ? 'NOT SAVED: phone storage is full. Export a backup and free some space.' : 'NOT SAVED. Export a backup now.'); return false; });
+    saving = Promise.all([saving, job]); return job;
+  } catch (e) { say('NOT SAVED. Export a backup now.'); return Promise.resolve(false); }
+}
+function flush() { clearTimeout(timer); timer = 0; return persist().then(() => saving); }
+addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && timer && flush());
+addEventListener('pagehide', () => timer && flush());
 const changed = () => { draw(); store(); };
 
 function button(cls, html, fn) { const b = document.createElement('button'); b.className = cls; b.innerHTML = html; b.onclick = fn; return b; }
@@ -165,6 +202,7 @@ const icon = p => L.divIcon({ className: 'pin' + (p.id === selId ? ' sel' : '') 
 function select(p) {
   if (allHidden) { allHidden = false; changed(); }
   const m = markers[p.id]; if (!m) return;
+  if (!group.hasLayer(m)) group.addLayer(m);
   document.body.classList.remove('open');
   map.setView(m.getLatLng(), Math.max(map.getZoom(), map.getMinZoom() + 3), { animate: false });
   markers[p.id].openPopup();
@@ -173,6 +211,18 @@ function row(p, showIcon) {
   const b = button('bare item', showIcon ? svg(p.cat, 16) : '', () => select(p));
   b.append((p.fav ? '★ ' : '') + (p.title || 'Untitled pin')); return b;
 }
+function popup(p) {
+    const box = document.createElement('div'), c = CATS[p.cat];
+    box.innerHTML = (p.photos.length ? `<img class="photo" alt="Pin photo">` : '') + `<div class="info"><b>${p.fav ? '★ ' : ''}${esc(p.title || 'Untitled pin')}</b><small style="color:${c[1]}">● </small><small>${esc(c[0])}${p.kind ? ', ' + esc(p.kind) : ''}</small><p>${esc(p.desc)}</p><button class="bare">Edit</button></div>`;
+    box.querySelector('button').onclick = () => edit(p);
+    if (p.photos.length) { const im = box.querySelector('.photo'); thumb(p.photos[0].id).then(u => u && (im.src = u)); im.onclick = () => view(p.photos.map(o => ({ p, o })), 0); }
+    return box;
+}
+function sync() {
+  const b = map.getBounds().pad(.5);
+  for (const id in markers) { const m = markers[id], on = group.hasLayer(m), want = id === selId || b.contains(m.getLatLng()); if (want && !on) group.addLayer(m); else if (!want && on) group.removeLayer(m); }
+}
+map.on('moveend', sync);
 function draw() {
   group.clearLayers(); $('list').textContent = '';
   for (const k in markers) delete markers[k];
@@ -184,17 +234,14 @@ function draw() {
   shown.forEach(p => {
     const m = L.marker([p.lat, p.lng], { draggable: !touch, icon: icon(p) });
     if (p.title) m.bindTooltip(esc(p.title), { permanent: true, direction: 'top', offset: [0, -size / 2], className: 'tag' });
-    const box = document.createElement('div'), c = CATS[p.cat];
-    box.innerHTML = (p.photo ? `<img class="photo" alt="Pin photo" src="${esc(p.photo)}">` : '') + `<div class="info"><b>${p.fav ? '★ ' : ''}${esc(p.title || 'Untitled pin')}</b><small style="color:${c[1]}">● </small><small>${esc(c[0])}${p.kind ? ', ' + esc(p.kind) : ''}</small><p>${esc(p.desc)}</p><button class="bare">Edit</button></div>`;
-    box.querySelector('button').onclick = () => edit(p);
-    if (p.photo) box.querySelector('.photo').onclick = () => { $('large').src = p.photo; $('viewer').showModal(); };
-    m.bindPopup(box, { maxWidth: 230, minWidth: 230, autoPanPaddingTopLeft: [innerWidth > 700 && !noside ? 300 : 10, 10] });
+    m.bindPopup(() => popup(p), { maxWidth: 230, minWidth: 230, autoPanPaddingTopLeft: [innerWidth > 700 && !noside ? 300 : 10, 10] });
     m.on('popupopen', () => { m.dragging?.enable(); selId = p.id; m.getElement()?.classList.add('sel'); });
     m.on('popupclose', () => { if (touch) setTimeout(() => { if (!m.dragging?.moved()) m.dragging?.disable(); }); selId = null; m.getElement()?.classList.remove('sel'); });
     m.on('contextmenu', e => L.DomEvent.stop(e));
     m.on('dragend', () => { const l = m.getLatLng(); p.lat = l.lat; p.lng = l.lng; store(); if (touch) m.dragging.disable(); });
-    markers[p.id] = m; group.addLayer(m);
+    markers[p.id] = m;
   });
+  sync();
   const order = Object.keys(CATS);
   const sorted = [...found].sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || a.title.localeCompare(b.title));
   sorted.forEach(p => $('list').append(row(p, true)));
@@ -207,10 +254,10 @@ function pick(k) { chosen = k; $('cats').querySelectorAll('button').forEach(b =>
   Object.keys(CATS).filter(k => CATS[k][3] === g).forEach(k => { const b = button('', svg(k, 22) + esc(CATS[k][0]), () => pick(k)); b.dataset.k = k; $('cats').append(b); });
 });
 function edit(p) {
-  editing = p; newPhoto = p.photo || ''; busy = Promise.resolve();
+  editing = p; strip = (p.photos || []).map(o => ({ ...o })); busy = Promise.resolve(); drawStrip();
   $('title').value = p.title || ''; $('desc').value = p.desc || ''; $('photo').value = '';
   $('dup').hidden = !p.id; $('kind').value = p.kind || ''; $('fav').checked = !!p.fav;
-  $('nophoto').hidden = !newPhoto; $('del').hidden = !p.id; $('del').textContent = 'Delete';
+  $('del').hidden = !p.id; $('del').textContent = 'Delete';
   pick(p.cat || chosen || 'safehouse'); map.closePopup(); $('dlg').showModal(); if (touch) $('dlg').focus();
   $('cats').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest' });
 }
@@ -247,19 +294,67 @@ $('clearq').onclick = () => { $('search').value = ''; draw(); };
 $('theme').onclick = () => { theme = theme === 'light' ? 'dark' : 'light'; look(); store(); };
 
 let busy = Promise.resolve();
-async function shrink(file) {
-  const b = await createImageBitmap(file), c = document.createElement('canvas'), k = Math.min(1, 1200 / Math.max(b.width, b.height));
-  c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', .82);
+const kv = mode => db.transaction('kv', mode || 'readonly').objectStore('kv');
+const urls = new Map(), uid = () => crypto.randomUUID ? crypto.randomUUID() : 'i' + Date.now() + Math.random().toString(36).slice(2);
+const dropUrls = prefix => [...urls].forEach(([k, u]) => { if (k.startsWith(prefix)) { URL.revokeObjectURL(u); urls.delete(k); } });
+async function src(key) {
+  if (urls.has(key)) return urls.get(key);
+  const v = db && await req(kv().get(key)); if (!v) return '';
+  if (typeof v === 'string') return v;
+  const u = URL.createObjectURL(v); urls.set(key, u); return u;
 }
-$('photo').onchange = e => { const f = e.target.files[0]; if (f) busy = shrink(f).then(u => { newPhoto = u; $('nophoto').hidden = false; }, () => say('That image could not be read.')); };
-$('nophoto').onclick = () => { newPhoto = ''; $('photo').value = ''; $('nophoto').hidden = true; };
+async function jpeg(b, max, q) {
+  const bmp = await createImageBitmap(b), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  return new Promise(ok => c.toBlob(ok, 'image/jpeg', q));
+}
+async function thumb(id) {
+  const k = 'thumb:' + id, have = await src(k); if (have) return have;
+  const full = db && await req(kv().get('photo:' + id)); if (!full) return '';
+  const blob = await jpeg(typeof full === 'string' ? await (await fetch(full)).blob() : full, 360, .7);
+  kv('readwrite').put(blob, k); const u = URL.createObjectURL(blob); urls.set(k, u); return u;
+}
+const dataUrl = v => typeof v === 'string' ? Promise.resolve(v) : new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(v); });
+const progress = text => $('status').textContent = text;
+let strip = [];
+function drawStrip() {
+  $('strip').textContent = '';
+  strip.forEach((o, i) => {
+    const d = document.createElement('div'), im = document.createElement('img'); d.className = 'ph'; im.alt = '';
+    (o.tu ? Promise.resolve(o.tu) : thumb(o.id)).then(u => im.src = u);
+    if (!o.isNew && editing.id) im.onclick = () => view(strip.filter(x => !x.isNew).map(x => ({ p: editing, o: x })), strip.filter(x => !x.isNew).indexOf(o));
+    d.append(im); if (!i) d.insertAdjacentHTML('beforeend', '<small>Cover</small>');
+    [['★', i > 0, () => strip.unshift(...strip.splice(i, 1))], ['‹', i > 0, () => strip.splice(i - 1, 0, ...strip.splice(i, 1))], ['›', i < strip.length - 1, () => strip.splice(i + 1, 0, ...strip.splice(i, 1))], ['✕', true, () => strip.splice(i, 1)]]
+      .forEach(([label, on, fn]) => on && d.append(button('bare', label, () => { fn(); drawStrip(); })));
+    $('strip').append(d);
+  });
+}
+async function shrink(file, max = 1000, quality = .72) {
+  const b = await createImageBitmap(file), c = document.createElement('canvas'), k = Math.min(1, max / Math.max(b.width, b.height));
+  c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+$('photo').onchange = e => {
+  const files = [...e.target.files]; e.target.value = '';
+  busy = busy.then(async () => {
+    for (const f of files) {
+      try { const full = await jpeg(f, 1600, .8), th = await jpeg(full, 360, .7); strip.push({ id: uid(), t: Date.now(), isNew: true, full, th, tu: URL.createObjectURL(th) }); }
+      catch (err) { say('One image could not be read.'); }
+    }
+    drawStrip();
+  });
+};
 $('save').onclick = async () => {
   await busy;
-  const p = clean([{ ...editing, title: $('title').value.trim(), desc: $('desc').value, cat: chosen, kind: $('kind').value.trim(), fav: $('fav').checked, photo: newPhoto }])[0];
+  const puts = [], dels = [], keep = new Set(strip.map(o => o.id));
+  strip.forEach(o => o.isNew && puts.push(['photo:' + o.id, o.full], ['thumb:' + o.id, o.th]));
+  (editing.photos || []).forEach(o => keep.has(o.id) || dels.push('photo:' + o.id, 'thumb:' + o.id));
+  dels.forEach(k => { const u = urls.get(k); if (u) { URL.revokeObjectURL(u); urls.delete(k); } });
+  const p = clean([{ ...editing, title: $('title').value.trim(), desc: $('desc').value, cat: chosen, kind: $('kind').value.trim(), fav: $('fav').checked, photos: strip.map(o => ({ id: o.id, t: o.t })) }])[0];
   const i = pins.findIndex(x => x.id === p.id);
   i < 0 ? pins.push(p) : pins[i] = p;
-  allHidden = false; newId = i < 0 ? p.id : null; changed(); newId = null; $('dlg').close();
+  allHidden = false; newId = i < 0 ? p.id : null; draw(); newId = null; $('dlg').close();
+  await persist(puts, dels); if (!$('gal').hidden) renderGal();
 };
 $('cancel').onclick = () => $('dlg').close();
 $('del').onclick = () => {
@@ -270,15 +365,19 @@ $('del').onclick = () => {
 };
 function offerUndo(item) {
   const d = document.createElement('div'); d.textContent = 'Pin deleted ';
-  const end = () => { d.remove(); trash = trash.filter(x => x !== item); store(); };
+  const end = () => { d.remove(); trash = trash.filter(x => x !== item); persist([], pins.some(p => p.id === item.pin.id) ? [] : item.pin.photos.flatMap(o => ['photo:' + o.id, 'thumb:' + o.id])); };
   const timer = setTimeout(end, Math.max(0, item.until - Date.now()));
   d.append(button('', 'Undo', () => { clearTimeout(timer); if (!pins.some(p => p.id === item.pin.id)) pins.push(item.pin); end(); draw(); }));
   $('toasts').append(d);
 }
-$('dup').onclick = () => {
-  const src = pins.find(x => x.id === editing.id), at = map.unproject(map.project([src.lat, src.lng]).add([24, 24]));
-  const copy = { ...src, id: crypto.randomUUID ? crypto.randomUUID() : 'd' + Date.now() + Math.random(), lat: at.lat, lng: at.lng };
-  pins.push(copy); changed(); $('dlg').close(); edit(copy);
+$('dup').onclick = async () => {
+  const from = pins.find(x => x.id === editing.id), at = map.unproject(map.project([from.lat, from.lng]).add([24, 24])), puts = [], photos = [];
+  for (const o of from.photos) {
+    const nid = uid(), full = await req(kv().get('photo:' + o.id)), th = await req(kv().get('thumb:' + o.id));
+    if (full) { puts.push(['photo:' + nid, full]); th && puts.push(['thumb:' + nid, th]); photos.push({ id: nid, t: o.t }); }
+  }
+  const copy = { ...from, id: uid(), lat: at.lat, lng: at.lng, photos };
+  pins.push(copy); await persist(puts); draw(); $('dlg').close(); edit(copy);
 };
 
 // Profile
@@ -289,84 +388,140 @@ function showProfile() { face($('face'), profile); $('pname').textContent = prof
 const fixProfile = p => ({ name: String(p.name || 'My character').slice(0, 40), photo: String(p.photo || '').startsWith('data:image/') ? p.photo : '', x: Number(p.x ?? 50), y: Number(p.y ?? 50) });
 function saveProfile() { showProfile(); write(profile, 'profile'); }
 $('profile').onclick = () => { draft = { ...profile }; $('nick').value = draft.name; $('px').value = draft.x; $('py').value = draft.y; $('pfile').value = ''; face($('preview'), draft); $('pdlg').showModal(); };
-$('pfile').onchange = async e => { try { draft.photo = await shrink(e.target.files[0]); face($('preview'), draft); } catch (err) { say('That image could not be read.'); } };
+$('pfile').onchange = async e => { try { draft.photo = await shrink(e.target.files[0], 400, .8); face($('preview'), draft); } catch (err) { say('That image could not be read.'); } };
 $('px').oninput = $('py').oninput = () => { draft.x = +$('px').value; draft.y = +$('py').value; face($('preview'), draft); };
 $('premove').onclick = () => { draft.photo = ''; face($('preview'), draft); };
 $('pcancel').onclick = () => $('pdlg').close();
 $('psave').onclick = () => { profile = fixProfile({ ...draft, name: $('nick').value.trim() }); saveProfile(); $('pdlg').close(); };
 
-$('viewer').onclick = () => $('viewer').close();
-$('search').oninput = draw;
+// Full-screen viewer and gallery
+let vlist = [], vi = 0, tx0;
+async function showV() {
+  const { p, o } = vlist[vi]; dropUrls('photo:');
+  $('vtitle').textContent = p.title || 'Untitled pin'; $('vpos').textContent = `Photo ${p.photos.findIndex(x => x.id === o.id) + 1} of ${p.photos.length}  ·  ${vi + 1}/${vlist.length}`;
+  $('vprev').disabled = !vi; $('vnext').disabled = vi === vlist.length - 1; $('vdel').textContent = 'Delete photo';
+  const u = await src('photo:' + o.id); if (vlist[vi]?.o === o) $('vimg').src = u;
+}
+function view(list, i) { vlist = list; vi = i; $('viewer').classList.remove('hide'); $('viewer').showModal(); showV(); }
+const step = n => { const j = vi + n; if (j >= 0 && j < vlist.length) { vi = j; showV(); } };
+$('vprev').onclick = () => step(-1); $('vnext').onclick = () => step(1); $('vx').onclick = () => $('viewer').close();
+$('viewer').onclose = () => { dropUrls('photo:'); $('vimg').removeAttribute('src'); };
+$('vimg').onclick = () => $('viewer').classList.toggle('hide');
+$('viewer').onkeydown = e => { if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') $('vmap').click(); };
+$('viewer').ontouchstart = e => tx0 = e.touches[0].clientX;
+$('viewer').ontouchend = e => { const dx = e.changedTouches[0].clientX - tx0; if (Math.abs(dx) > 60) step(dx < 0 ? 1 : -1); };
+$('vmap').onclick = () => { const { p } = vlist[vi]; $('viewer').close(); closeGal(); select(p); };
+$('vedit').onclick = () => { const { p } = vlist[vi]; $('viewer').close(); closeGal(); edit(p); };
+$('vdel').onclick = async () => {
+  if ($('vdel').textContent === 'Delete photo') return $('vdel').textContent = 'Confirm delete';
+  const { p, o } = vlist[vi]; p.photos = p.photos.filter(x => x.id !== o.id);
+  await persist([], ['photo:' + o.id, 'thumb:' + o.id]); vlist.splice(vi, 1); draw(); if (!$('gal').hidden) renderGal();
+  if (!vlist.length) return $('viewer').close(); vi = Math.min(vi, vlist.length - 1); showV();
+};
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); thumb(e.target.dataset.id).then(u => e.target.src = u); } }), { rootMargin: '300px' });
+Object.entries(CATS).forEach(([k, v]) => $('gc').add(new Option(v[0], k)));
+function renderGal() {
+  const q = $('gq').value.toLowerCase(), s = $('gs').value;
+  const list = pins.filter(p => (!$('gc').value || p.cat === $('gc').value) && (!$('gf').checked || p.fav) && p.title.toLowerCase().includes(q)).flatMap(p => p.photos.map(o => ({ p, o })));
+  list.sort((a, b) => s === 'a' ? a.p.title.localeCompare(b.p.title) : s === 'o' ? a.o.t - b.o.t : b.o.t - a.o.t);
+  io.disconnect(); dropUrls('thumb:'); $('ggrid').textContent = ''; $('gempty').hidden = !!list.length;
+  $('gempty').textContent = pins.some(p => p.photos.length) ? 'No photos match these filters.' : 'Photos you add to pins will appear here.';
+  list.forEach((it, i) => {
+    const f = document.createElement('figure'), im = document.createElement('img'), c = document.createElement('figcaption');
+    im.dataset.id = it.o.id; im.alt = it.p.title; im.onclick = () => view(list, i); c.textContent = `${it.p.title || 'Untitled'} · ${CATS[it.p.cat][0]}`;
+    f.append(im, c); $('ggrid').append(f); io.observe(im);
+  });
+}
+function closeGal() { $('gal').hidden = true; io.disconnect(); dropUrls('thumb:'); }
+$('galbtn').onclick = () => { document.body.classList.remove('open'); $('gal').hidden = false; renderGal(); };
+$('gx').onclick = closeGal; ['gq', 'gc', 'gs', 'gf'].forEach(id => $(id).oninput = renderGal);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gal').hidden && !document.querySelector('dialog[open]')) closeGal(); });
+$('healthd').ontoggle = async () => {
+  if (!$('healthd').open) return;
+  const est = await navigator.storage?.estimate?.(), per = await navigator.storage?.persisted?.(), mb = n => (n / 1048576).toFixed(1) + ' MB';
+  const when = k => localStorage.getItem(k) ? new Date(+localStorage.getItem(k)).toLocaleString() : 'never';
+  $('health').textContent = [`Pins: ${pins.length}`, `Photos: ${pins.reduce((s, p) => s + p.photos.length, 0)}`, est ? `Browser storage: about ${mb(est.usage)} used of ${mb(est.quota)} (an estimate)` : 'Storage size: not reported by this browser', `Persistent storage: ${per ? 'yes' : 'not granted'}`, `Database: ${db ? 'OK' : 'UNAVAILABLE, saving is disabled'}`, `Last save: ${when('leonida-last-save')}`, `Last backup export: ${when('leonida-last-export')}`].join('\n');
+};
+let wait; $('search').oninput = () => { clearTimeout(wait); wait = setTimeout(draw, 120); };
 $('all').onclick = () => { allHidden = false; changed(); };
 $('none').onclick = () => { allHidden = true; changed(); };
-$('size').oninput = e => { size = +e.target.value; changed(); };
+let raf; $('size').oninput = e => { size = +e.target.value; cancelAnimationFrame(raf); raf = requestAnimationFrame(changed); };
 $('export').onclick = async () => {
-  const name = 'leonida-journal-backup.json';
+  const name = `My_Leonida_Journal_Backup_${new Date().toISOString().slice(0, 10)}.json`;
   try {
-    const handle = window.showSaveFilePicker ? await showSaveFilePicker({ suggestedName: name, types: [{ accept: { 'application/json': ['.json'] } }] }) : null;
-    await saving;
-    const blob = new Blob([JSON.stringify({ format: 'leonida-journal', version: 3, exportedAt: new Date().toISOString(), ...data(), trash: [], profile }, null, 1)], { type: 'application/json' });
-    if (handle) { const w = await handle.createWritable(); await w.write(blob); await w.close(); say(`Backup saved: ${pins.length} pins.`); }
-    else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      say(`Backup with ${pins.length} pins sent to your downloads. Check that the file is there.`);
+    const handle = window.showSaveFilePicker && !native ? await showSaveFilePicker({ suggestedName: name, types: [{ accept: { 'application/json': ['.json'] } }] }) : null;
+    await flush(); const out = [];
+    for (let i = 0; i < pins.length; i++) {
+      progress(`Preparing backup: pin ${i + 1} of ${pins.length}`); const photos = [];
+      for (const o of pins[i].photos) { const v = await req(kv().get('photo:' + o.id)); if (v) photos.push({ id: o.id, t: o.t, data: await dataUrl(v) }); }
+      out.push({ ...pins[i], photos });
     }
-  } catch (e) { say(e.name === 'AbortError' ? 'Export cancelled.' : 'Export failed. Nothing was changed.'); }
+    const blob = new Blob([JSON.stringify({ format: 'leonida-journal', version: 4, exportedAt: new Date().toISOString(), ...data(), v: 4, pins: out, trash: [], profile }, null, 1)], { type: 'application/json' });
+    if (handle) { const w = await handle.createWritable(); await w.write(blob); await w.close(); }
+    else if (native) {
+      const FS = Capacitor.registerPlugin('Filesystem');
+      await FS.writeFile({ path: name, data: await blob.text(), directory: 'CACHE', encoding: 'utf8' });
+      const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
+      await Capacitor.registerPlugin('Share').share({ title: name, url: uri, dialogTitle: 'Save or send your backup' });
+    } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+    localStorage.setItem('leonida-last-export', Date.now()); progress('');
+    say(`Backup created: ${pins.length} pins, ${out.reduce((s, p) => s + p.photos.length, 0)} photos. Check that the file is where you expect.`);
+  } catch (e) { progress(''); say(e.name === 'AbortError' ? 'Export cancelled.' : 'Export failed. Nothing was changed.'); }
 };
 $('import').onclick = () => $('backup').click();
 let pending;
 $('backup').onchange = async e => {
-  const file = e.target.files[0]; e.target.value = '';
-  if (!file) return;
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   let problem = 'That file is not a valid journal backup.';
   try {
     const d = JSON.parse(await file.text());
-    if (d.version > 3) { problem = 'This backup comes from a newer version of the app.'; throw 0; }
+    if ((d.version || 0) > 4) { problem = 'This backup comes from a newer version of the app.'; throw 0; }
     if (!Array.isArray(d.pins)) throw 0;
-    const inc = clean(d.pins);
+    const inc = clean(d.pins), photos = new Map();
     if (inc.length !== d.pins.length) { problem = 'Some pins in this file are damaged.'; throw 0; }
-    pending = { d, inc };
-    const same = inc.filter(p => pins.some(x => x.id === p.id)).length;
-    $('summary').textContent = [`File: ${file.name}`, `Pins: ${inc.length}`, `New: ${inc.length - same}`, `Same ID as an existing pin: ${same}`, `Categories: ${new Set(inc.map(p => p.cat)).size}`, `Pin photos: ${inc.filter(p => p.photo).length}`, `Profile: ${d.profile ? (d.profile.photo ? 'name and photo' : 'name only') : 'not included'}`].join('\n');
+    d.pins.forEach((raw, i) => {
+      const id = inc[i].id, list = Array.isArray(raw.photos) ? raw.photos : raw.photo ? [{ id, t: 0, data: raw.photo }] : [];
+      photos.set(id, list.map(x => { if (!x || typeof x.data !== 'string' || !x.data.startsWith('data:image/')) { problem = 'A photo in this file is damaged.'; throw 0; } return { id: String(x.id || id), t: +x.t || 0, data: x.data }; }));
+      inc[i].photos = photos.get(id).map(x => ({ id: x.id, t: x.t }));
+    });
+    pending = { d, inc, photos };
+    const same = inc.filter(p => pins.some(x => x.id === p.id)).length, total = [...photos.values()].reduce((s, l) => s + l.length, 0);
+    const ignored = [d.routes?.length && 'routes', d.pins.some(p => p.img || p.color) && 'custom icons and colours'].filter(Boolean);
+    $('summary').textContent = [`File: ${file.name}`, `Backup date: ${d.exportedAt ? new Date(d.exportedAt).toLocaleString() : 'unknown (older backup)'}`, `Format version: ${d.version || 'older'}`, `Pins: ${inc.length}`, `New: ${inc.length - same}`, `Same ID as an existing pin: ${same}`, `Categories: ${new Set(inc.map(p => p.cat)).size}`, `Photos: ${total}`, `Profile: ${d.profile ? (d.profile.photo ? 'name and photo' : 'name only') : 'not included'}`, ignored.length ? `Will be ignored: ${ignored.join(', ')}` : ''].filter(Boolean).join('\n');
     $('replace').textContent = 'Replace existing data';
   } catch (err) { pending = null; $('summary').textContent = problem + ' Nothing was changed.'; }
   $('merge').hidden = $('replace').hidden = $('explain').hidden = !pending;
   $('idlg').showModal();
 };
-// One transaction: either the whole import is saved or none of it is
+// Photos are prepared first; then pins, photos, profile and settings are written in one transaction
 async function finish(replace) {
-  const { d, inc } = pending, next = replace ? [] : [...pins], ids = new Set(next.map(p => p.id));
-  inc.forEach(p => { if (!ids.has(p.id)) { ids.add(p.id); next.push(p); } });
-  const added = next.length - (replace ? 0 : pins.length);
+  const { d, inc, photos } = pending, base = replace ? [] : pins, ids = new Set(base.map(p => p.id)), add = inc.filter(p => !ids.has(p.id)), next = [...base, ...add], puts = [];
+  const total = add.reduce((s, p) => s + photos.get(p.id).length, 0); let n = 0;
   const who = d.profile && (replace || (!profile.photo && profile.name === 'My character')) ? fixProfile(d.profile) : profile;
   const prefs = replace ? { theme: d.theme === 'light' ? 'light' : 'dark', noside: !!d.noside, iconSize: Math.min(+d.iconSize || size, 48), allHidden: !!d.allHidden } : { theme, noside, iconSize: size, allHidden };
   try {
-    await saving;
+    for (const p of add) for (const x of photos.get(p.id)) { progress(`Importing photos: ${++n} of ${total}`); const full = await (await fetch(x.data)).blob(); puts.push(['photo:' + x.id, full], ['thumb:' + x.id, await jpeg(full, 360, .7)]); }
+  } catch (e) { progress(''); $('idlg').close(); return say('Import failed. Your journal was not changed.'); }
+  try {
+    await flush();
     const tx = db.transaction('kv', 'readwrite'), os = tx.objectStore('kv');
     os.put({ ...data(), profile }, 'before-import');
-    os.put({ ...data(), ...prefs, pins: next, trash: [] }, 'data');
-    os.put(who, 'profile');
+    pins = next; trash = []; ({ theme, noside, allHidden } = prefs); size = prefs.iconSize; profile = who;
+    os.put(lite(), 'data'); puts.forEach(([k, v]) => os.put(v, k)); os.put(who, 'profile');
     await done(tx);
-  } catch (e) { $('idlg').close(); return say('Import failed. Your journal was not changed.'); }
-  pins = next; profile = who; ({ theme, noside, allHidden } = prefs); size = $('size').value = prefs.iconSize;
-  trash = []; $('toasts').textContent = '';
-  look(); showProfile(); draw(); $('idlg').close(); say(`Import complete: ${added} pins added.`);
+  } catch (e) { location.reload(); return; }
+  progress(''); $('size').value = size; $('toasts').textContent = '';
+  look(); showProfile(); draw(); $('idlg').close(); say(`Import complete: ${add.length} pins and ${total} photos added.`);
 }
 $('merge').onclick = () => finish(false);
 $('replace').onclick = () => $('replace').textContent.startsWith('Confirm') ? finish(true) : $('replace').textContent = 'Confirm: replace my current data';
 $('iclose').onclick = () => $('idlg').close();
-$('clear').onclick = () => {
-  const b = $('clear');
-  if (b.textContent === 'Remove all pins') { b.textContent = 'Confirm: remove all pins'; return setTimeout(() => b.textContent = 'Remove all pins', 4000); }
-  pins = []; changed(); b.textContent = 'Remove all pins';
-};
 async function load(source) {
   try {
     const archive = new pmtiles.PMTiles(source), h = await archive.getHeader();
     if (layer) map.removeLayer(layer);
     map.setMaxZoom(h.maxZoom + 2);
-    layer = pmtiles.leafletRasterLayer(archive, { maxNativeZoom: h.maxZoom, maxZoom: h.maxZoom + 2, noWrap: true, keepBuffer: 4, updateWhenIdle: false,
+    layer = pmtiles.leafletRasterLayer(archive, { maxNativeZoom: h.maxZoom, maxZoom: h.maxZoom + 2, noWrap: true, keepBuffer: 2, updateWhenIdle: false,
       attribution: 'Tiles: GTAVIMap by Jean Ropke. Icons: Material Design Icons' }).addTo(map);
     home = L.latLngBounds([h.minLat, h.minLon], [h.maxLat, h.maxLon]);
     localStorage.setItem('leonida-bounds', JSON.stringify([[h.minLat, h.minLon], [h.maxLat, h.maxLon]])); map.fitBounds(home); map.setMinZoom(Math.max(h.minZoom, map.getBoundsZoom(home))); map.setMaxBounds(home.pad(.3)); labels();
@@ -379,7 +534,7 @@ async function load(source) {
 }
 $('tiles').onchange = e => e.target.files[0] && load(new pmtiles.FileSource(e.target.files[0]));
 async function boot() {
-  await restore(); navigator.storage?.persist?.(); await load(URL_MAP);
+  await restore(); navigator.storage?.persist?.(); navigator.storage?.estimate?.().then(e => e.quota - e.usage < 52428800 && say('Storage is almost full. Export a backup and free some space.')); await load(URL_MAP);
 }
 addEventListener('online', () => !layer && load(URL_MAP));
 // Only one open copy may write, so two windows can never overwrite each other
@@ -387,5 +542,6 @@ if (navigator.locks) navigator.locks.request('leonida-journal', { ifAvailable: t
   if (!lock) { document.body.textContent = 'Your journal is already open in another tab or window. Close it, then reload this one.'; return; }
   boot(); return new Promise(() => {});
 }); else boot();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => say('Offline mode could not be set up.'));
+if (native) { const App = Capacitor.registerPlugin('App'); App.addListener('backButton', () => { const o = document.querySelector('dialog[open]'); if (o) o.close(); else if (!$('gal').hidden) closeGal(); else if (document.body.classList.contains('open')) document.body.classList.remove('open'); else App.exitApp(); }); }
+if ('serviceWorker' in navigator && !native) navigator.serviceWorker.register('sw.js').catch(() => say('Offline mode could not be set up.'));
 </script></body></html>
